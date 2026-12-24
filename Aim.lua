@@ -27,7 +27,7 @@ end
 local CFG = {
 	
 	Aimbot = true, AutoAttack = true, AutoEquip = true,
-	Fov = 600, MaxDist = 700, HitHead = true,
+	Fov = 1200, MaxDist = 700, HitHead = true,
 	HitCD = 0.10, SkipSafe = true, AutoV4 = false, FruitEsp = false, FruitNotify = true, TargetMobs = true, TargetPlayers = true, TeamCheck = true, WallCheck = false,
 	
 	Speed = false, SpeedValue = 60, Jump = false, JumpPower = 100,
@@ -739,7 +739,21 @@ genv.__TUAN_SA_NC = function(oldFn, self, ...)
 		local cam = Workspace.CurrentCamera
 		if tp and cam then
 			local origin = cam.CFrame.Position
-			if method == "FindPartOnRay" or method == "FindPartOnRayWithIgnoreList"
+			-- CHỈ bẻ tia "ngắm chuột": bắn dài (>= 300 studs) và xuất phát từ camera.
+			-- Các tia ngắn của game (dò mặt đất / tường khi LƯỚT, nhảy, di chuyển...) phải để nguyên,
+			-- không thì cú lướt bị bẻ hướng về mục tiêu và nhân vật đứng yên một chỗ.
+			local a1, a2 = ...
+			local ro, rd
+			if method == "Raycast" then
+				ro, rd = a1, a2
+			elseif typeof(a1) == "Ray" then
+				ro, rd = a1.Origin, a1.Direction
+			end
+			local isAimRay = typeof(ro) == "Vector3" and typeof(rd) == "Vector3"
+				and rd.Magnitude >= 300 and (ro - origin).Magnitude <= 15
+			if not isAimRay then
+				-- tia thường của game: không đụng tới
+			elseif method == "FindPartOnRay" or method == "FindPartOnRayWithIgnoreList"
 				or method == "FindPartOnRayWithWhitelist" then
 				local args = { ... }
 				args[1] = Ray.new(origin, (tp - origin).Unit * 2000)
@@ -1412,7 +1426,7 @@ addToggle("Bỏ qua đồng đội", "TeamCheck")
 addToggle("Bỏ qua người trong vùng an toàn / tắt PvP", "SkipSafe")
 addToggle("Dây đỏ nối mục tiêu ghim", "LockLine")
 addToggle("Chỉ nhắm khi không bị vật cản", "WallCheck")
-addSlider("Bán kính FOV", "Fov", 120, 720, 40)
+addSlider("Cỡ vòng FOV", "Fov", 120, 2400, 40)
 addSlider("Tầm ngắm", "MaxDist", 50, 1000, 10)
 
 list = pageEsp
