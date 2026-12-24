@@ -26,7 +26,7 @@ end
 
 local CFG = {
 	
-	Aimbot = true, AutoAttack = true, AutoEquip = true,
+	Aimbot = true,
 	Fov = 1200, MaxDist = 700, HitHead = true,
 	HitCD = 0.10, SkipSafe = true, AutoV4 = false, FruitEsp = false, FruitNotify = true, TargetMobs = true, TargetPlayers = true, TeamCheck = true, WallCheck = false,
 	
@@ -561,7 +561,6 @@ local function callerIsRobloxCamera()
 	end
 	return false
 end
-local lastHit = 0
 
 local function myCharF() return lp.Character end
 local function myRootF()
@@ -811,58 +810,6 @@ if not genv.__TUAN_SA_HOOKED and type(hookmetamethod) == "function" then
 end
 local hookStatus = "__namecall:" .. (genv.__TUAN_SA_NC_OK and "OK" or "không") .. " __index:" .. (genv.__TUAN_SA_IDX_OK and "OK" or "không")
 dbgLabel.Text = hookStatus
-
--- ---------- AUTO ATTACK ----------
-local function equipTool()
-	local char = myCharF()
-	if not char then return nil end
-	local held = char:FindFirstChildOfClass("Tool")
-	if held then return held end
-	local bp = lp:FindFirstChild("Backpack")
-	if not bp then return nil end
-	local pick
-	for _, tl in ipairs(bp:GetChildren()) do
-		if tl:IsA("Tool") then
-			local n = string.lower(tl.Name)
-			if string.find(n, "sword") or string.find(n, "gun") or string.find(n, "fruit") or string.find(n, "blade") then
-				pick = tl
-				break
-			end
-			pick = pick or tl
-		end
-	end
-	if pick then
-		pcall(function() pick.Parent = char end)
-		return pick
-	end
-	return nil
-end
-
--- Đánh nhanh nhưng an toàn: vẫn bấm qua Tool:Activate() như một cú click thật (không bắn thẳng remote,
--- không giả mạo mã kiểm tra chống gian lận của game), chỉ canh nhịp theo đúng Cooldown của vũ khí đang cầm
--- (đọc giá trị công khai nằm sẵn trên Tool) thay vì một mốc cố định cho mọi loại vũ khí, nên đỡ bị chờ dư.
-connect(RunService.Heartbeat, function()
-	if not CFG.Aimbot or not CFG.AutoAttack then return end
-	if not targetPart or not targetPart.Parent then return end
-	local char = myCharF()
-	if not char then return end
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	if not hum or hum.Health <= 0 then return end
-	local tool = char:FindFirstChildOfClass("Tool")
-	if not tool and CFG.AutoEquip then tool = equipTool() end
-	if not tool then return end
-	local cd = CFG.HitCD
-	local cdVal = tool:FindFirstChild("Cooldown")
-	if cdVal and (cdVal:IsA("NumberValue") or cdVal:IsA("IntValue")) and cdVal.Value > 0 then
-		cd = math.max(cdVal.Value, 0.05)
-	end
-	if os.clock() - lastHit < cd then return end
-	local root = char:FindFirstChild("HumanoidRootPart")
-	if not root then return end
-	if (targetPart.Position - root.Position).Magnitude > CFG.MaxDist then return end
-	lastHit = os.clock()
-	pcall(function() tool:Activate() end)
-end)
 
 --================= FLASH ATTACK (ghép từ Flash attack.txt, đã sửa lỗi) =================--
 -- Cơ chế: bắn thẳng remote đánh của game (RE/RegisterAttack + RE/RegisterHit) với toàn bộ
@@ -1418,8 +1365,6 @@ end)
 
 list = pageAim
 addToggle("AIMBOT", "Aimbot")
-addToggle("CLICK ĐÁNH THƯỜNG", "AutoAttack")
-addToggle("Tự rút vũ khí", "AutoEquip")
 addToggle("Nhắm quái", "TargetMobs")
 addToggle("Nhắm người chơi", "TargetPlayers")
 addToggle("Bỏ qua đồng đội", "TeamCheck")
